@@ -1,17 +1,13 @@
 {
   "name": "dt-wasm-verifier",
-  "version": "0.8.0",
+  "version": "1.0.0-alpha",
   "private": true,
-  "description": "WASM bindings for zkDTVM Seal proof verification",
+  "description": "WebAssembly bindings and precompiled preview binary for zkDTVM Seal proof verification",
   "type": "module",
   "scripts": {
-    "wasm:bundler": "PATH=\"$PWD/node_modules/.bin:$PATH\" wasm-pack build . --target bundler --out-dir pkg --release",
-    "wasm:web": "PATH=\"$PWD/node_modules/.bin:$PATH\" wasm-pack build . --target web --out-dir pkg-web --release",
-    "wasm:node": "PATH=\"$PWD/node_modules/.bin:$PATH\" wasm-pack build . --target nodejs --out-dir pkg-node --release",
-    "wasm:all": "npm run wasm:bundler && npm run wasm:web && npm run wasm:node",
     "demo": "node scripts/serve.mjs",
     "test:node": "node scripts/verify_node.mjs",
     "test:negative": "node scripts/test_node.mjs",
-    "test:node:build": "npm run wasm:node && node scripts/verify_node.mjs"
+    "test": "node scripts/verify_node.mjs && node scripts/test_node.mjs"
   }
 }

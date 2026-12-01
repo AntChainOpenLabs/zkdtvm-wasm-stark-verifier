@@ -1,12 +1,7 @@
 /* tslint:disable */
 /* eslint-disable */
 export const memory: WebAssembly.Memory;
-export const initVerifierRuntime: () => [number, number];
-export const verifyCompressedBytes: (a: any, b: any) => [number, number];
-export const verifyCompressedOk: (a: any, b: any) => number;
-export const __wbindgen_free: (a: number, b: number, c: number) => void;
-export const __wbindgen_malloc: (a: number, b: number) => number;
-export const __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
-export const __wbindgen_externrefs: WebAssembly.Table;
-export const __externref_table_dealloc: (a: number) => void;
-export const __wbindgen_start: () => void;
+export const seal_input: (proof_len: number, public_len: number) => number;
+export const seal_verify: (check_public: 0 | 1) => 0 | 1;
+export const seal_result: () => number;
+export const seal_last_error: () => 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;

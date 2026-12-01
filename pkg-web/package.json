@@ -1,8 +1,8 @@
 {
   "name": "dt-wasm-verifier",
   "type": "module",
-  "description": "WASM bindings for zkDTVM Seal proof verification",
-  "version": "0.8.0",
+  "description": "WebAssembly bindings and precompiled preview binary for zkDTVM Seal proof verification",
+  "version": "1.0.0-alpha",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -10,12 +10,10 @@
   },
   "files": [
     "dt_wasm_verifier_bg.wasm",
+    "dt_wasm_verifier_bg.wasm.d.ts",
     "dt_wasm_verifier.js",
     "dt_wasm_verifier.d.ts"
   ],
   "main": "dt_wasm_verifier.js",
-  "types": "dt_wasm_verifier.d.ts",
-  "sideEffects": [
-    "./snippets/*"
-  ]
+  "types": "dt_wasm_verifier.d.ts"
 }

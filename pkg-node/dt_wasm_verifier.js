@@ -1,183 +1,172 @@
 /* @ts-self-types="./dt_wasm_verifier.d.ts" */
 
-function initVerifierRuntime() {
-    const ret = wasm.initVerifierRuntime();
-    if (ret[1]) {
-        throw takeFromExternrefTable0(ret[0]);
-    }
-}
-exports.initVerifierRuntime = initVerifierRuntime;
+const fs = require('fs');
+const path = require('path');
 
-/**
- * @param {Uint8Array} proof_bytes
- * @param {Uint8Array} vk_bytes
- */
-function verifyCompressedBytes(proof_bytes, vk_bytes) {
-    const ret = wasm.verifyCompressedBytes(proof_bytes, vk_bytes);
-    if (ret[1]) {
-        throw takeFromExternrefTable0(ret[0]);
-    }
-}
-exports.verifyCompressedBytes = verifyCompressedBytes;
+const SEAL_KEY_BYTES = 32;
+const MAX_SEAL_BYTES = 300_000;
+const MAX_RECEIPT_BYTES = 4 * 1024 * 1024;
+const MAX_PUBLIC_BYTES = 4 * 1024 * 1024;
+const MAX_VK_BYTES = 1024 * 1024;
+const RESULT_BYTES = 70;
+const RECEIPT_MAGIC = [0x44, 0x54, 0x5f, 0x52, 0x43, 0x50, 0x54, 0x00]; // "DT_RCPT\0"
+const SEAL_MODES = ['direct', 'single', 'pair', 'multi'];
+const OUTPUT_HASHES = ['sha256', 'blake3'];
 
-/**
- * @param {Uint8Array} proof_bytes
- * @param {Uint8Array} vk_bytes
- * @returns {boolean}
- */
-function verifyCompressedOk(proof_bytes, vk_bytes) {
-    const ret = wasm.verifyCompressedOk(proof_bytes, vk_bytes);
-    return ret !== 0;
-}
-exports.verifyCompressedOk = verifyCompressedOk;
-function __wbg_get_imports() {
-    const import0 = {
-        __proto__: null,
-        __wbg___wbindgen_throw_bb96b2010945f0bc: function(arg0, arg1) {
-            throw new Error(getStringFromWasm0(arg0, arg1));
-        },
-        __wbg_error_757e9472f8410341: function(arg0, arg1) {
-            let deferred0_0;
-            let deferred0_1;
-            try {
-                deferred0_0 = arg0;
-                deferred0_1 = arg1;
-                console.error(getStringFromWasm0(arg0, arg1));
-            } finally {
-                wasm.__wbindgen_free(deferred0_0, deferred0_1, 1);
-            }
-        },
-        __wbg_length_36bd29c6848c2144: function(arg0) {
-            const ret = arg0.length;
-            return ret;
-        },
-        __wbg_new_227d7c05414eb861: function() {
-            const ret = new Error();
-            return ret;
-        },
-        __wbg_prototypesetcall_de8e0d9553586985: function(arg0, arg1, arg2) {
-            Uint8Array.prototype.set.call(getArrayU8FromWasm0(arg0, arg1), arg2);
-        },
-        __wbg_stack_3b0d974bbf31e44f: function(arg0, arg1) {
-            const ret = arg1.stack;
-            const ptr1 = passStringToWasm0(ret, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-            const len1 = WASM_VECTOR_LEN;
-            getDataViewMemory0().setInt32(arg0 + 4 * 1, len1, true);
-            getDataViewMemory0().setInt32(arg0 + 4 * 0, ptr1, true);
-        },
-        __wbindgen_cast_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Ref(String) -> Externref`.
-            const ret = getStringFromWasm0(arg0, arg1);
-            return ret;
-        },
-        __wbindgen_init_externref_table: function() {
-            const table = wasm.__wbindgen_externrefs;
-            const offset = table.grow(4);
-            table.set(0, undefined);
-            table.set(offset + 0, undefined);
-            table.set(offset + 1, null);
-            table.set(offset + 2, true);
-            table.set(offset + 3, false);
-        },
-    };
-    return {
-        __proto__: null,
-        "./dt_wasm_verifier_bg.js": import0,
-    };
-}
-
-function getArrayU8FromWasm0(ptr, len) {
-    ptr = ptr >>> 0;
-    return getUint8ArrayMemory0().subarray(ptr / 1, ptr / 1 + len);
-}
-
-let cachedDataViewMemory0 = null;
-function getDataViewMemory0() {
-    if (cachedDataViewMemory0 === null || cachedDataViewMemory0.buffer.detached === true || (cachedDataViewMemory0.buffer.detached === undefined && cachedDataViewMemory0.buffer !== wasm.memory.buffer)) {
-        cachedDataViewMemory0 = new DataView(wasm.memory.buffer);
-    }
-    return cachedDataViewMemory0;
-}
-
-function getStringFromWasm0(ptr, len) {
-    return decodeText(ptr >>> 0, len);
-}
-
-let cachedUint8ArrayMemory0 = null;
-function getUint8ArrayMemory0() {
-    if (cachedUint8ArrayMemory0 === null || cachedUint8ArrayMemory0.byteLength === 0) {
-        cachedUint8ArrayMemory0 = new Uint8Array(wasm.memory.buffer);
-    }
-    return cachedUint8ArrayMemory0;
-}
-
-function passStringToWasm0(arg, malloc, realloc) {
-    if (realloc === undefined) {
-        const buf = cachedTextEncoder.encode(arg);
-        const ptr = malloc(buf.length, 1) >>> 0;
-        getUint8ArrayMemory0().subarray(ptr, ptr + buf.length).set(buf);
-        WASM_VECTOR_LEN = buf.length;
-        return ptr;
-    }
-
-    let len = arg.length;
-    let ptr = malloc(len, 1) >>> 0;
-
-    const mem = getUint8ArrayMemory0();
-
-    let offset = 0;
-
-    for (; offset < len; offset++) {
-        const code = arg.charCodeAt(offset);
-        if (code > 0x7F) break;
-        mem[ptr + offset] = code;
-    }
-    if (offset !== len) {
-        if (offset !== 0) {
-            arg = arg.slice(offset);
-        }
-        ptr = realloc(ptr, len, len = offset + arg.length * 3, 1) >>> 0;
-        const view = getUint8ArrayMemory0().subarray(ptr + offset, ptr + len);
-        const ret = cachedTextEncoder.encodeInto(arg, view);
-
-        offset += ret.written;
-        ptr = realloc(ptr, len, offset, 1) >>> 0;
-    }
-
-    WASM_VECTOR_LEN = offset;
-    return ptr;
-}
-
-function takeFromExternrefTable0(idx) {
-    const value = wasm.__wbindgen_externrefs.get(idx);
-    wasm.__externref_table_dealloc(idx);
-    return value;
-}
-
-let cachedTextDecoder = new TextDecoder('utf-8', { ignoreBOM: true, fatal: true });
-cachedTextDecoder.decode();
-function decodeText(ptr, len) {
-    return cachedTextDecoder.decode(getUint8ArrayMemory0().subarray(ptr, ptr + len));
-}
-
-const cachedTextEncoder = new TextEncoder();
-
-if (!('encodeInto' in cachedTextEncoder)) {
-    cachedTextEncoder.encodeInto = function (arg, view) {
-        const buf = cachedTextEncoder.encode(arg);
-        view.set(buf);
-        return {
-            read: arg.length,
-            written: buf.length
-        };
-    };
-}
-
-let WASM_VECTOR_LEN = 0;
-
-const wasmPath = `${__dirname}/dt_wasm_verifier_bg.wasm`;
-const wasmBytes = require('fs').readFileSync(wasmPath);
+const wasmPath = path.join(__dirname, 'dt_wasm_verifier_bg.wasm');
+const wasmBytes = fs.readFileSync(wasmPath);
 const wasmModule = new WebAssembly.Module(wasmBytes);
-let wasmInstance = new WebAssembly.Instance(wasmModule, __wbg_get_imports());
-let wasm = wasmInstance.exports;
-wasm.__wbindgen_start();
+const wasmInstance = new WebAssembly.Instance(wasmModule, {});
+const wasm = wasmInstance.exports;
+let runtimeReady = false;
+
+function isUint8Array(value) {
+    return (
+        value instanceof Uint8Array ||
+        Object.prototype.toString.call(value) === '[object Uint8Array]'
+    );
+}
+
+function isReceipt(bytes) {
+    if (bytes.byteLength < RECEIPT_MAGIC.length) return false;
+    for (let i = 0; i < RECEIPT_MAGIC.length; i += 1) {
+        if (bytes[i] !== RECEIPT_MAGIC[i]) return false;
+    }
+    return true;
+}
+
+function errorFromCode(code) {
+    switch (code) {
+        case 1:
+            return 'DTV_INVALID_INPUT: invalid input or WASM allocation failed';
+        case 2:
+            return 'DTV_SEAL_KEY_MISMATCH: Seal key does not match the proof';
+        case 3:
+            return 'DTV_PUBLIC_OUTPUT_MISMATCH: public output does not match the proof';
+        case 4:
+            return 'DTV_RECEIPT_FORMAT: invalid Seal receipt';
+        case 5:
+            return 'DTV_CATALOG: invalid embedded Seal AIR catalog';
+        case 6:
+            return 'DTV_PROOF_INVALID: invalid Seal proof';
+        case 7:
+            return 'DTV_NONZERO_EXIT: guest exited with nonzero code';
+        default:
+            return `DTV_VERIFY_ERROR: verification failed with code ${code}`;
+    }
+}
+
+function validateVk(vk) {
+    if (!isUint8Array(vk)) {
+        throw new Error('DTV_INVALID_INPUT: vk_bytes must be a Uint8Array');
+    }
+    if (vk.byteLength > MAX_VK_BYTES) {
+        throw new Error(`DTV_INPUT_TOO_LARGE: VK exceeds ${MAX_VK_BYTES} bytes`);
+    }
+    if (vk.byteLength !== SEAL_KEY_BYTES) {
+        throw new Error(
+            `DTV_VK_FORMAT: expected ${SEAL_KEY_BYTES}-byte SealKey, got ${vk.byteLength} bytes`,
+        );
+    }
+}
+
+function runVerify(proof, vk, publicBytes, allowReceipt) {
+    if (!isUint8Array(proof)) {
+        throw new Error('DTV_INVALID_INPUT: proof_bytes must be a Uint8Array');
+    }
+    validateVk(vk);
+    if (proof.byteLength === 0) {
+        throw new Error('DTV_INVALID_INPUT: proof must not be empty');
+    }
+    const receipt = isReceipt(proof);
+    if (receipt && !allowReceipt) {
+        throw new Error('DTV_PROOF_FORMAT: expected bare Seal bytes, got a receipt envelope');
+    }
+    const maxProof = receipt ? MAX_RECEIPT_BYTES : MAX_SEAL_BYTES;
+    if (proof.byteLength > maxProof) {
+        throw new Error(`DTV_INPUT_TOO_LARGE: proof exceeds ${maxProof} bytes`);
+    }
+
+    const hasPublic = publicBytes !== undefined && publicBytes !== null;
+    if (hasPublic) {
+        if (!isUint8Array(publicBytes)) {
+            throw new Error('DTV_INVALID_INPUT: public_bytes must be a Uint8Array');
+        }
+        if (publicBytes.byteLength > MAX_PUBLIC_BYTES) {
+            throw new Error(`DTV_INPUT_TOO_LARGE: public output exceeds ${MAX_PUBLIC_BYTES} bytes`);
+        }
+    }
+    const publicLen = hasPublic ? publicBytes.byteLength : 0;
+
+    const ptr = wasm.seal_input(proof.byteLength, publicLen) >>> 0;
+    if (ptr === 0) {
+        throw new Error(errorFromCode(wasm.seal_last_error() >>> 0));
+    }
+    const mem = new Uint8Array(wasm.memory.buffer, ptr, SEAL_KEY_BYTES + proof.byteLength + publicLen);
+    mem.set(vk, 0);
+    mem.set(proof, SEAL_KEY_BYTES);
+    if (hasPublic && publicLen > 0) {
+        mem.set(publicBytes, SEAL_KEY_BYTES + proof.byteLength);
+    }
+
+    const ok = wasm.seal_verify(hasPublic ? 1 : 0);
+    if (ok !== 1) {
+        throw new Error(errorFromCode(wasm.seal_last_error() >>> 0));
+    }
+    runtimeReady = true;
+
+    const resPtr = wasm.seal_result() >>> 0;
+    if (resPtr === 0) {
+        throw new Error('DTV_VERIFY_ERROR: missing verification result record');
+    }
+    const raw = new Uint8Array(wasm.memory.buffer, resPtr, RESULT_BYTES);
+    const dv = new DataView(wasm.memory.buffer, resPtr, RESULT_BYTES);
+    const mode = raw[0];
+    const outputHash = raw[1];
+    const exitCode = dv.getUint32(2, true);
+    return {
+        mode,
+        modeName: SEAL_MODES[mode] ?? 'unknown',
+        outputHash,
+        outputHashName: OUTPUT_HASHES[outputHash] ?? 'unknown',
+        exitCode,
+        outputDigest: raw.slice(6, 38),
+        elfSha256: raw.slice(38, 70),
+    };
+}
+
+function initVerifierRuntime() {
+    if (runtimeReady) return;
+    const ptr = wasm.seal_input(1, 0) >>> 0;
+    if (ptr === 0) {
+        throw new Error(errorFromCode(wasm.seal_last_error() >>> 0));
+    }
+    wasm.seal_verify(0);
+    const code = wasm.seal_last_error() >>> 0;
+    if (code === 5) {
+        throw new Error(errorFromCode(code));
+    }
+    runtimeReady = true;
+}
+
+function verifyCompressedBytes(proof_bytes, vk_bytes) {
+    runVerify(proof_bytes, vk_bytes, undefined, false);
+}
+
+function verifyCompressedOk(proof_bytes, vk_bytes) {
+    try {
+        runVerify(proof_bytes, vk_bytes, undefined, false);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+function verifySeal(proof_bytes, vk_bytes, public_bytes) {
+    return runVerify(proof_bytes, vk_bytes, public_bytes, true);
+}
+
+exports.initVerifierRuntime = initVerifierRuntime;
+exports.verifyCompressedBytes = verifyCompressedBytes;
+exports.verifyCompressedOk = verifyCompressedOk;
+exports.verifySeal = verifySeal;

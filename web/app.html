@@ -289,15 +289,15 @@
     <div class="grid">
       <label class="drop" id="dzP" data-key="p">
         <strong>Proof</strong>
-        <span class="hint">Drop or choose <code>block_25954917.seal</code></span>
+        <span class="hint">Drop or choose <code>block_25248915.seal</code></span>
         <span class="meta" id="metaP"></span>
-        <input id="p" type="file" accept=".bin,application/octet-stream,*/*" />
+        <input id="p" type="file" accept=".seal,.bin,application/octet-stream,*/*" />
       </label>
       <label class="drop" id="dzV" data-key="v">
-        <strong>Application key</strong>
-        <span class="hint">Drop or choose <code>vk.bin</code> or an <code>.application-key</code> file</span>
+        <strong>Application key (32-byte SealKey)</strong>
+        <span class="hint">Drop or choose <code>vk.bin</code> or an <code>application.id</code> file</span>
         <span class="meta" id="metaV"></span>
-        <input id="v" type="file" accept=".bin,application/octet-stream,*/*" />
+        <input id="v" type="file" accept=".bin,.id,application/octet-stream,*/*" />
       </label>
     </div>
 
@@ -312,8 +312,8 @@
     <details class="how">
       <summary>Local setup</summary>
       <p style="margin: 0.75rem 0 0;">
-        Run <code>npm install</code>, <code>npm run wasm:web</code>, then <code>npm run demo</code> and open
-        <code>http://127.0.0.1:8788/</code>. WASM loads once per tab; verification runs in a worker so the UI stays responsive.
+        Run <code>npm run demo</code> and open <code>http://127.0.0.1:8788/</code>.
+        WASM loads once per tab (zero-import <code>v1.0.0-alpha</code> preview binary); verification runs in a worker so the UI stays responsive.
       </p>
     </details>
   </div>
@@ -466,19 +466,19 @@
       loadSampleBtn.disabled = true;
       try {
         const [pr, vr] = await Promise.all([
-          fetch('/web/samples/block_25954917.seal'),
-          fetch('/zkdtvm_vks/v0.8.0/vk.bin'),
+          fetch('/web/samples/block_25248915.seal'),
+          fetch('/zkdtvm_vks/v1.0.0-alpha/vk.bin'),
         ]);
         if (!pr.ok) throw new Error(`proof HTTP ${pr.status}`);
         if (!vr.ok) throw new Error(`vk HTTP ${vr.status}`);
         const [pBuf, vBuf] = await Promise.all([pr.arrayBuffer(), vr.arrayBuffer()]);
         pb = {
-          name: 'block_25954917.seal (sample)',
+          name: 'block_25248915.seal (sample)',
           size: pBuf.byteLength,
           bytes: new Uint8Array(pBuf),
         };
         vb = {
-          name: 'vk.bin (v0.8.0)',
+          name: 'vk.bin (v1.0.0-alpha)',
           size: vBuf.byteLength,
           bytes: new Uint8Array(vBuf),
         };

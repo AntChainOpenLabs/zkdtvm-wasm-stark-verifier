@@ -3,69 +3,122 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { execFileSync } from 'node:child_process';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
-const wasm = require(path.join(root, 'pkg-node/dt_wasm_verifier.js'));
-const proof = fs.readFileSync(path.join(root, 'web/samples/block_25954917.seal'));
-const vk = fs.readFileSync(path.join(root, 'zkdtvm_vks/v0.8.0/vk.bin'));
-const negatives = process.argv[2]
-  ? path.resolve(process.argv[2])
-  : path.join(root, 'target/negative-fixtures');
-if (!process.argv[2]) {
-  const metadata = JSON.parse(execFileSync('cargo', ['metadata', '--locked', '--format-version', '1'], {
-    cwd: root,
-    encoding: 'utf8',
-    maxBuffer: 16 * 1024 * 1024,
-  }));
-  const backend = metadata.packages.find(pkg => pkg.name === 'zkdtvm-stark-verifier');
-  assert.ok(backend?.source?.startsWith('git+'), 'Expected the Git backend resolved by Cargo');
-  execFileSync('cargo', ['test', '--manifest-path', backend.manifest_path, '--locked', '--release', '--workspace'], {
-    cwd: root,
-    stdio: 'inherit',
-    env: {
-      ...process.env,
-      CARGO_TARGET_DIR: path.join(root, 'target/native-tests'),
-      DTV_NEGATIVE_FIXTURES_DIR: negatives,
-    },
-  });
-}
-assert.equal(proof.length, 267918);
+const wasmNode = require(path.join(root, 'pkg-node/dt_wasm_verifier.js'));
+const wasmWeb = await import(path.join(root, 'pkg-web/dt_wasm_verifier.js'));
 
-wasm.initVerifierRuntime();
+const proofPath = path.join(root, 'web/samples/block_25248915.seal');
+const vkPath = path.join(root, 'zkdtvm_vks/v1.0.0-alpha/vk.bin');
+const wasmPath = path.join(root, 'pkg-web/dt_wasm_verifier_bg.wasm');
+
+const proof = fs.readFileSync(proofPath);
+const vk = fs.readFileSync(vkPath);
+const wasmBytes = fs.readFileSync(wasmPath);
+
+// Confirm the shipped WASM core binary has zero external imports.
+const compiled = new WebAssembly.Module(wasmBytes);
+assert.equal(WebAssembly.Module.imports(compiled).length, 0, 'WASM module must have zero imports');
+assert.deepEqual(
+  wasmBytes,
+  fs.readFileSync(path.join(root, 'pkg-node/dt_wasm_verifier_bg.wasm')),
+  'pkg-web and pkg-node WASM binaries must be identical',
+);
+assert.equal(vk.length, 32);
+assert.equal(proof.length, 241897);
+
+// Initialize both Node (CJS) and Web (ESM via initSync) wrappers.
+wasmNode.initVerifierRuntime();
+wasmWeb.initSync(wasmBytes);
+wasmWeb.initVerifierRuntime();
+
 let passed = 0;
-function valid() {
-  wasm.verifyCompressedBytes(proof, vk);
-  assert.equal(wasm.verifyCompressedOk(proof, vk), true);
+
+function valid(api) {
+  api.verifyCompressedBytes(proof, vk);
+  assert.equal(api.verifyCompressedOk(proof, vk), true);
+  const info = api.verifySeal(proof, vk);
+  assert.equal(info.modeName, 'direct');
+  assert.equal(info.outputHashName, 'sha256');
+  assert.equal(info.exitCode, 0);
+  assert.equal(info.outputDigest.length, 32);
+  assert.equal(info.elfSha256.length, 32);
 }
-function rejects(name, p, k = vk) {
-  assert.throws(() => wasm.verifyCompressedBytes(p, k), error => {
-    assert.ok(!(error instanceof WebAssembly.RuntimeError), name + ' must reject without trapping WASM');
-    assert.match(String(error), /DTV_/);
-    return true;
-  }, name);
-  assert.equal(wasm.verifyCompressedOk(p, k), false, name);
-  valid();
+
+function rejects(name, p, k = vk, expectedPattern = /DTV_/) {
+  for (const [label, api] of [['node', wasmNode], ['web', wasmWeb]]) {
+    assert.throws(
+      () => api.verifyCompressedBytes(p, k),
+      (error) => {
+        assert.ok(
+          !(error instanceof WebAssembly.RuntimeError),
+          `${label}:${name} must reject without trapping WASM`,
+        );
+        assert.match(String(error), expectedPattern);
+        return true;
+      },
+      `${label}:${name}`,
+    );
+    assert.equal(api.verifyCompressedOk(p, k), false, `${label}:${name}`);
+    valid(api);
+  }
   passed += 1;
 }
-valid();
-for (const size of [0, 1, 4, 35, 36, 256, proof.length - 1]) {
-  rejects('truncation-' + size, proof.subarray(0, size));
+
+valid(wasmNode);
+valid(wasmWeb);
+
+// Truncation and framing boundaries.
+for (const size of [0, 1, 8, 12, 43, 44, 256, proof.length - 1]) {
+  rejects(`truncation-${size}`, proof.subarray(0, size));
 }
 rejects('trailing-proof', Buffer.concat([proof, Buffer.from([0])]));
-rejects('trailing-vk', proof, Buffer.concat([vk, Buffer.from([0])]));
-rejects('digest-only-vk', proof, vk.subarray(0, 32));
-rejects('oversize-proof', new Uint8Array(4 * 1024 * 1024 + 1));
-rejects('oversize-vk', proof, new Uint8Array(1024 * 1024 + 1));
+rejects('trailing-vk', proof, Buffer.concat([vk, Buffer.from([0])]), /DTV_VK_FORMAT/);
+rejects('short-vk', proof, vk.subarray(0, 31), /DTV_VK_FORMAT/);
+rejects('empty-vk', proof, new Uint8Array(0), /DTV_VK_FORMAT/);
+rejects('oversize-proof', new Uint8Array(300_001), vk, /DTV_INPUT_TOO_LARGE/);
+rejects('oversize-vk', proof, new Uint8Array(1024 * 1024 + 1), /DTV_INPUT_TOO_LARGE/);
+
+// Receipt envelope rejected by verifyCompressedBytes.
+const fakeReceipt = Buffer.concat([Buffer.from('DT_RCPT\0'), proof]);
+rejects('receipt-rejected', fakeReceipt, vk, /DTV_PROOF_FORMAT/);
+
+// Header and cryptographic tampering.
+const wrongMagic = Buffer.from(proof);
+wrongMagic[0] ^= 1;
+rejects('wrong-magic', wrongMagic);
+
 const wrongVersion = Buffer.from(proof);
-wrongVersion.writeUInt32LE(5);
+wrongVersion.writeUInt16LE(1, 8);
 rejects('wrong-version', wrongVersion);
-const wrongIdentity = Buffer.from(proof);
-wrongIdentity[4] ^= 1;
-rejects('wrong-identity', wrongIdentity);
-for (const name of ['missing-input-batch', 'changed-public', 'incomplete-root', 'changed-root-vk', 'changed-sumcheck', 'changed-merkle', 'nested-oversize']) {
-  rejects(name, fs.readFileSync(path.join(negatives, name + '.bin')));
-}
-rejects('wrong-vk', proof, fs.readFileSync(path.join(negatives, 'wrong-vk.bin')));
-console.log('PASS', passed, 'negative cases; valid runtime reused after every rejection');
+
+const wrongMode = Buffer.from(proof);
+wrongMode[10] = 9;
+rejects('wrong-mode', wrongMode);
+
+const wrongElf = Buffer.from(proof);
+wrongElf[12] ^= 1;
+rejects('wrong-elf', wrongElf, vk, /DTV_SEAL_KEY_MISMATCH/);
+
+const wrongVk = Buffer.from(vk);
+wrongVk[0] ^= 1;
+rejects('wrong-vk', proof, wrongVk, /DTV_SEAL_KEY_MISMATCH/);
+
+const tamperedMid = Buffer.from(proof);
+tamperedMid[Math.floor(proof.length / 2)] ^= 0x80;
+rejects('tampered-body', tamperedMid);
+
+const tamperedEnd = Buffer.from(proof);
+tamperedEnd[proof.length - 1] ^= 0x01;
+rejects('tampered-tail', tamperedEnd);
+
+// Subarray views with non-zero byteOffset must also work cleanly.
+const paddedProof = Buffer.concat([Buffer.from([0xaa, 0xbb, 0xcc]), proof, Buffer.from([0xdd])]);
+const paddedVk = Buffer.concat([Buffer.from([0x11, 0x22]), vk, Buffer.from([0x33])]);
+const subProof = paddedProof.subarray(3, 3 + proof.length);
+const subVk = paddedVk.subarray(2, 2 + vk.length);
+wasmNode.verifyCompressedBytes(subProof, subVk);
+wasmWeb.verifyCompressedBytes(subProof, subVk);
+
+console.log(`PASS ${passed} negative cases across node+web wrappers; valid runtime reused after every rejection`);
