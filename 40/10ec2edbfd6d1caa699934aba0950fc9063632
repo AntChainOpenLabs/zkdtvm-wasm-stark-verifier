@@ -1,0 +1,31 @@
+package-lock.json
+  s_1688eab179304e::t_96eab188de6850 3,9
+pkg-node/dt_wasm_verifier.d.ts
+  s_1688eab179304e::t_cc8c670d62c8ad 4-13,19-24
+pkg-node/dt_wasm_verifier.js
+  s_1688eab179304e::t_f71cea0757c245 3-27,30-33,35,38-55,59-69,73-87,90-99,101-109,112-114,116,118-135,138-149,152-153,156-162,165-167,169-172
+pkg-node/dt_wasm_verifier_bg.wasm.d.ts
+  s_1688eab179304e::t_034f43871ab781 4-7
+pkg-web/dt_wasm_verifier.d.ts
+  s_1688eab179304e::t_9652961b68c376 4-13,20-25,30-33,40-42
+pkg-web/dt_wasm_verifier.js
+  s_1688eab179304e::t_3b9c9142ed5370 3-22,25-28,30,33-50,54-58,61-71,75-90,93-102,104-113,115-117,119,121-123,125-139,141-156,159-166,169-180,184-192,195,199,203,211,213-214,216-222,227,230-232,234,237,239-240,242-244,247,249-250,255-259,262-263
+pkg-web/dt_wasm_verifier_bg.wasm.d.ts
+  s_1688eab179304e::t_64faf1d2d252ee 4-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4010ec2edbfd6d1caa699934aba0950fc9063632",
+  "prompts": {},
+  "sessions": {
+    "s_1688eab179304e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a230ba-371c-70f3-a466-9f010e6c540c",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "HLong-Wang <wjoss0166@gmail.com>"
+    }
+  }
+}
