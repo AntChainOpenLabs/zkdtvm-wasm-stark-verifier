@@ -1,0 +1,37 @@
+pkg-node/README.md
+  s_cbeec0d30a2f93::t_802fc5338602e4 5,9,43-53
+  s_cbeec0d30a2f93::t_a06072334f9ce1 54
+  s_cbeec0d30a2f93::t_5e49f917476dcd 55
+pkg-node/package.json
+  s_cbeec0d30a2f93::t_802fc5338602e4 3
+pkg-web/package.json
+  s_cbeec0d30a2f93::t_802fc5338602e4 4
+pkg-web/README.md
+  s_cbeec0d30a2f93::t_802fc5338602e4 5,9,43-53
+  s_cbeec0d30a2f93::t_a06072334f9ce1 54
+  s_cbeec0d30a2f93::t_917e0ac7fd3c85 55
+package.json
+  s_cbeec0d30a2f93::t_802fc5338602e4 5,8
+README.md
+  s_cbeec0d30a2f93::t_a06072334f9ce1 54
+  s_cbeec0d30a2f93::t_802fc5338602e4 5,9,43-53
+  s_cbeec0d30a2f93::t_11a516067cb937 55
+scripts/build-wasm.mjs
+  s_cbeec0d30a2f93::t_802fc5338602e4 1-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6b087271db8cc382e24fe3955e8cfc98befe7885",
+  "prompts": {},
+  "sessions": {
+    "s_cbeec0d30a2f93": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a230ab-cc17-7953-8156-26618ffa9794",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "HLong-Wang <wjoss0166@gmail.com>"
+    }
+  }
+}
