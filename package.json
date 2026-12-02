@@ -2,9 +2,10 @@
   "name": "dt-wasm-verifier",
   "version": "1.0.0-alpha",
   "private": true,
-  "description": "WebAssembly bindings and precompiled preview binary for zkDTVM Seal proof verification",
+  "description": "WebAssembly bindings for zkDTVM Seal proof verification",
   "type": "module",
   "scripts": {
+    "build": "node scripts/build-wasm.mjs",
     "demo": "node scripts/serve.mjs",
     "test:node": "node scripts/verify_node.mjs",
     "test:negative": "node scripts/test_node.mjs",

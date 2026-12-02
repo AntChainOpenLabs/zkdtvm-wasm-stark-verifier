@@ -2,14 +2,11 @@
 
 Verify **zkDTVM** Seal proofs for [EthProofs](https://ethproofs.org/) directly in browsers and Node.js.
 
-> [!IMPORTANT]
-> **Preview release (`1.0.0-preview`):** This is a preview package that ships the precompiled, zero-import WebAssembly verifier target (`dt_wasm_verifier_bg.wasm`) directly so EthProofs and integrators can test verification immediately.
->
-> The core **zkDTVM** repository will be publicly released in a few days. Once zkDTVM is open-sourced, we will publish the official source-buildable WASM verifier that compiles the WebAssembly target directly from the open-source zkDTVM Rust dependency.
+**Version `1.0.0-alpha` ships the same verifier as `1.0.0-preview` and adds the option to build the WASM target from the public zkDTVM source.**
 
 ## At a glance
 
-- **Zero-import WASM (`182,811 B`)**: Built from the `no_std + alloc` zkDTVM verifier with its Seal AIR catalog embedded — no `wasm-bindgen` runtime, no external JS imports, and zero npm dependencies.
+- **Bundled zero-import WASM (`182,811 B`)**: Built from the `no_std + alloc` zkDTVM verifier with its Seal AIR catalog embedded — no `wasm-bindgen` runtime, no external JS imports, and zero npm dependencies.
 - **Fast cold start**: ~20 ms cold start (`init()` + catalog warmup), ~30 ms per verification, ~8 MiB WASM linear memory.
 - **Single 32-byte VK (`SealKey`)**: `vk.bin` is a 32-byte `SealKey` binding the protocol identity, guest ELF SHA-256, output hash algorithm, and all four terminal Seal modes (`Direct`, `Single`, `Pair`, `Multi`).
 - **Browser & Node.js ready**: Drop-in ESM package (`pkg-web/`), CommonJS package (`pkg-node/`), and a ready-to-use Web Worker (`web/verify-worker.mjs`).
@@ -42,6 +39,19 @@ npm run demo
 Open `http://127.0.0.1:8788/`, click **Load sample**, then click **Verify**.
 
 ---
+
+## Build the WASM target from source
+
+From the verifier repository root, run the following commands with Git, Node.js 18+ and rustup installed.
+
+```bash
+rustup toolchain install 1.94.0 --profile minimal
+rustup target add wasm32-unknown-unknown --toolchain 1.94.0
+npm run build
+npm test
+```
+
+The build fetches the pinned [zkDTVM release](https://github.com/AntChainOpenLabs/zkDTVM/tree/c2d425aca312207d334a6f556715667d36784931), compiles `zkdtvm-verifier-wasm` with its release profile and lockfile, and writes `dt_wasm_verifier_bg.wasm` to both `pkg-web/` and `pkg-node/`. The tests exercise both packages with the bundled Ethereum proof. The checksum in `web/samples/source.json` identifies the bundled WASM.
 
 ## EthProofs integration
 

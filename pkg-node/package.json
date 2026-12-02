@@ -1,6 +1,6 @@
 {
   "name": "dt-wasm-verifier",
-  "description": "WebAssembly bindings and precompiled preview binary for zkDTVM Seal proof verification",
+  "description": "WebAssembly bindings for zkDTVM Seal proof verification",
   "version": "1.0.0-alpha",
   "license": "Apache-2.0",
   "repository": {
