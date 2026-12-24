@@ -1,13 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const upstream = 'https://github.com/AntChainOpenLabs/zkDTVM.git';
-const tag = 'v1.0.0-alpha';
-const revision = 'c2d425aca312207d334a6f556715667d36784931';
+const { version: tag, zkdtvm_revision: revision } =
+  JSON.parse(readFileSync(join(root, 'web/samples/source.json'), 'utf8'));
 const target = 'wasm32-unknown-unknown';
 const checkout = mkdtempSync(join(tmpdir(), 'zkdtvm-wasm-'));
 

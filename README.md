@@ -2,14 +2,13 @@
 
 Verify **zkDTVM** Seal proofs for [EthProofs](https://ethproofs.org/) directly in browsers and Node.js.
 
-**Version `1.0.0-alpha` ships the same verifier as `1.0.0-preview` and adds the option to build the WASM target from the public zkDTVM source.**
+**Version `1.1.0-alpha` targets [zkDTVM v1.1.0-alpha](https://github.com/AntChainOpenLabs/zkDTVM/tree/v1.1.0-alpha) and RV64IM guests.** Upgrade the JavaScript wrapper, WASM module and trusted application key together. For RV32 proofs, use the [1.0.0-alpha release](https://github.com/AntChainOpenLabs/zkdtvm-wasm-stark-verifier/tree/1.0.0-alpha) with its matching key.
 
 ## At a glance
 
-- **Bundled zero-import WASM (`182,811 B`)**: Built from the `no_std + alloc` zkDTVM verifier with its Seal AIR catalog embedded — no `wasm-bindgen` runtime, no external JS imports, and zero npm dependencies.
-- **Fast cold start**: ~20 ms cold start (`init()` + catalog warmup), ~30 ms per verification, ~8 MiB WASM linear memory.
-- **Single 32-byte VK (`SealKey`)**: `vk.bin` is a 32-byte `SealKey` binding the protocol identity, guest ELF SHA-256, output hash algorithm, and all four terminal Seal modes (`Direct`, `Single`, `Pair`, `Multi`).
-- **Browser & Node.js ready**: Drop-in ESM package (`pkg-web/`), CommonJS package (`pkg-node/`), and a ready-to-use Web Worker (`web/verify-worker.mjs`).
+- The **182,257-byte WASM module** embeds the Seal AIR catalog and has zero imports. It needs no npm dependencies.
+- A **32-byte `SealKey`** binds the protocol identity, guest ELF SHA-256 and output hash algorithm across all four terminal modes (`Direct`, `Single`, `Pair`, `Multi`).
+- The browser ESM package (`pkg-web/`), Node.js CommonJS package (`pkg-node/`) and Web Worker (`web/verify-worker.mjs`) share the same verifier core.
 
 ---
 
@@ -23,8 +22,8 @@ Requires Node.js 18+ (tested on Node.js 24). No `npm install` is needed.
 # Verify the bundled Ethereum block sample proof (block 25248915)
 node scripts/verify_node.mjs
 
-# Or verify your own bare .seal file and 32-byte vk.bin
-node scripts/verify_node.mjs path/to/proof.seal zkdtvm_vks/v1.0.0-alpha/vk.bin
+# Or supply a bare Seal and the trusted 32-byte key for your application
+node scripts/verify_node.mjs path/to/proof.seal path/to/vk.bin
 
 # Run the full positive + negative verification test suite
 npm test
@@ -51,11 +50,13 @@ npm run build
 npm test
 ```
 
-The build fetches the pinned [zkDTVM release](https://github.com/AntChainOpenLabs/zkDTVM/tree/c2d425aca312207d334a6f556715667d36784931), compiles `zkdtvm-verifier-wasm` with its release profile and lockfile, and writes `dt_wasm_verifier_bg.wasm` to both `pkg-web/` and `pkg-node/`. The tests exercise both packages with the bundled Ethereum proof. The checksum in `web/samples/source.json` identifies the bundled WASM.
+The build fetches `v1.1.0-alpha`, checks the tag against the [pinned zkDTVM revision](https://github.com/AntChainOpenLabs/zkDTVM/tree/7989c8eeabdb0327d0a98395198b8ef7253310ad) and compiles `zkdtvm-verifier-wasm` with the `wasm-release` profile and locked dependencies. It writes `dt_wasm_verifier_bg.wasm` to both packages. The tests check the files against [the sample manifest](https://github.com/AntChainOpenLabs/zkdtvm-wasm-stark-verifier/blob/1.1.0-alpha/web/samples/source.json) and verify the same Ethereum proof in both packages.
 
 ## EthProofs integration
 
-zkDTVM submits Base64-encoded bare `.seal` bytes as `proof` and identifies the application verification key with `verifier_id` (`0x` followed by the 64 lowercase hex characters of the 32-byte `SealKey`).
+EthProofs uses Base64-encoded bare `.seal` bytes as `proof`. The `verifier_id` is `0x` followed by the 64 lowercase hex characters of the trusted `SealKey`.
+
+The bundled key belongs to the RV64 Ethereum application used for the block 25248915 sample. Pin the expected key independently for your application. A different guest ELF or output hash requires a different key, even with the same verifier version.
 
 ### Step 1: Serve static assets
 
@@ -64,7 +65,7 @@ Deploy these three files from your static directory, preserving their paths:
 ```text
 pkg-web/dt_wasm_verifier.js
 pkg-web/dt_wasm_verifier_bg.wasm
-zkdtvm_vks/v1.0.0-alpha/vk.bin
+zkdtvm_vks/v1.1.0-alpha/vk.bin
 ```
 
 > Serve `.wasm` with `Content-Type: application/wasm` so browsers use streaming compilation (`WebAssembly.instantiateStreaming`).
@@ -82,7 +83,7 @@ import init, {
 const ready = (async () => {
   await init();
   initVerifierRuntime();
-  const response = await fetch('/zkdtvm_vks/v1.0.0-alpha/vk.bin');
+  const response = await fetch('/zkdtvm_vks/v1.1.0-alpha/vk.bin');
   if (!response.ok) throw new Error(`VK download failed: HTTP ${response.status}`);
   return new Uint8Array(await response.arrayBuffer());
 })();
@@ -97,10 +98,11 @@ export async function verifyEthproofsProof(proofBase64) {
 - A **resolved** call means verification succeeded.
 - A **rejected** call (error message prefixed with `DTV_`) means verification failed or the input was malformed.
 - Pass only bare `.seal` bytes to `verifyCompressedBytes` — do not pass a receipt envelope or a proof hash.
+- To check a specific block, pass the independently obtained RLP-encoded block header to `verifySeal(proof, vk, expectedHeader)`. For the sample, `output_digest` is the SHA-256 of the header and `block_hash` is its Ethereum block hash.
 
 ### Step 3: Offload to a Web Worker (Recommended for UIs)
 
-Deploy [web/verify-worker.mjs](web/verify-worker.mjs) alongside `pkg-web/` to keep verification off the main thread:
+Deploy [web/verify-worker.mjs](https://github.com/AntChainOpenLabs/zkdtvm-wasm-stark-verifier/blob/1.1.0-alpha/web/verify-worker.mjs) alongside `pkg-web/` to keep verification off the main thread:
 
 ```js
 const worker = new Worker('/web/verify-worker.mjs', { type: 'module' });
@@ -124,7 +126,7 @@ const {
 initVerifierRuntime();
 
 const proof = fs.readFileSync('web/samples/block_25248915.seal');
-const vk = fs.readFileSync('zkdtvm_vks/v1.0.0-alpha/vk.bin');
+const vk = fs.readFileSync('zkdtvm_vks/v1.1.0-alpha/vk.bin');
 verifyCompressedBytes(proof, vk);
 ```
 
@@ -149,13 +151,13 @@ All byte arguments must be `Uint8Array` (Node `Buffer` is accepted).
 ```text
 pkg-web/                    Browser ESM wrapper + precompiled zero-import .wasm
 pkg-node/                   Node.js CommonJS wrapper + precompiled zero-import .wasm
-zkdtvm_vks/v1.0.0-alpha/    Trusted 32-byte SealKey (vk.bin)
+zkdtvm_vks/v1.1.0-alpha/    Trusted 32-byte SealKey (vk.bin)
 web/                        Demo page, Web Worker, and sample block .seal proof
 scripts/                    Node.js verification, negative test suite, and demo server
 ```
 
-Sample checksums and metadata are recorded in [web/samples/source.json](web/samples/source.json).
+The sample was generated with [an earlier RV64 revision](https://github.com/AntChainOpenLabs/zkDTVM/commit/9e7e94b7195b1e6ea64f3c67c804dd403c4759b9) and verified with zkDTVM `v1.1.0-alpha`. Both revisions and the file checksums are recorded in [web/samples/source.json](https://github.com/AntChainOpenLabs/zkdtvm-wasm-stark-verifier/blob/1.1.0-alpha/web/samples/source.json).
 
 ## License
 
-JavaScript/TypeScript bindings: [Apache-2.0](LICENSE).
+The JavaScript and TypeScript bindings are licensed under [Apache-2.0](LICENSE). The WASM module is built from [zkDTVM’s verifier crate](https://github.com/AntChainOpenLabs/zkDTVM/tree/v1.1.0-alpha/crates/verifier/wasm).

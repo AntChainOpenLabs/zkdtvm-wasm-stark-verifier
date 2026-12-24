@@ -1,24 +1,28 @@
 {
-  "version": "v1.0.0-alpha",
-  "distribution": "precompiled-wasm-preview",
+  "version": "v1.1.0-alpha",
+  "distribution": "precompiled-wasm",
+  "zkdtvm_revision": "7989c8eeabdb0327d0a98395198b8ef7253310ad",
+  "sample_prover_revision": "9e7e94b7195b1e6ea64f3c67c804dd403c4759b9",
   "block": 25248915,
+  "block_hash": "0xc183897d10d57bdd9e08158233a250fee613c59a4cc0336ab50b650646240380",
   "seal_mode": "direct",
   "output_hash": "sha256",
-  "program_identity": "c89092fe07bdcef4267b924102cd0bbf58460fb1701999aa63b5293f7d964daa",
-  "verifier_id": "0x2bf39fd759f2c7a05af260805418e11072fa7cb07685f8640cf273482cdfcaa4",
+  "output_digest": "60b87392b01d04bb2869feed7fcfdb2b9fde9904f6957b4955714f85f66fb6c2",
+  "program_identity": "770e508bae6545f600486b7b5930613b6bbb3b97288ddea8eb75ce1da2b51d49",
+  "verifier_id": "0x5e6e9429abd68bea55f777d84d35fa0da32df279702fdeb91744c48541283bca",
   "files": {
     "dt_wasm_verifier_bg.wasm": {
-      "bytes": 182811,
-      "sha256": "4a08d405b703a6ab2da56f5ba5c9ca30ef5d616b4c8b2caccde311d34dd089e1",
+      "bytes": 182257,
+      "sha256": "a018f0deb949e702fb7bad3b0bb3cdf97dcb7a2262ee0131a799975023210d37",
       "imports": 0
     },
     "vk.bin": {
       "bytes": 32,
-      "sha256": "cba6b6bff7530467dfd3b231522247557f4432e953c7df05f05eae0a97be2a43"
+      "sha256": "3cbf2f912e4f0edcff6f6701ac4436fe857b8bbf55e309247d3dd03022c4a7b6"
     },
     "block_25248915.seal": {
-      "bytes": 241897,
-      "sha256": "3999a26a23c2273543e1bea94bfbfa87da737986da9263c4d0b8eaa339975fd7"
+      "bytes": 241641,
+      "sha256": "1d232521e3071a2df9206f1f2c9eddcd076abef981df859f2ba1c468fd8a519d"
     }
   }
 }

@@ -1,13 +1,18 @@
 # Application verification keys
 
-Application `SealKey` for zkDTVM `v1.0.0-alpha` proofs on EthProofs. Pass the
-complete 32-byte `vk.bin` as the second input to `verifyCompressedBytes`.
+The bundled key identifies the RV64 Ethereum application used for the
+[block 25248915 sample](../web/samples/source.json). Pass the complete
+32-byte `vk.bin` as the second input to `verifyCompressedBytes`.
 
-| Version | Application VK (`SealKey`) | Bytes | Verifier ID |
-| --- | --- | ---: | --- |
-| `v1.0.0-alpha` | [v1.0.0-alpha/vk.bin](v1.0.0-alpha/vk.bin) | 32 | `0x2bf39fd759f2c7a05af260805418e11072fa7cb07685f8640cf273482cdfcaa4` |
+| zkDTVM | Application key | Verifier ID |
+| --- | --- | --- |
+| `v1.1.0-alpha` | [v1.1.0-alpha/vk.bin](v1.1.0-alpha/vk.bin) | `0x5e6e9429abd68bea55f777d84d35fa0da32df279702fdeb91744c48541283bca` |
 
-Each 32-byte `SealKey` binds the protocol identity, guest ELF SHA-256, output
-hash algorithm, and all four terminal Seal modes (`Direct`, `Single`, `Pair`,
-`Multi`). The static Seal AIR catalog is embedded in the zero-import WASM binary.
-Checksums and sample metadata: [source.json](../web/samples/source.json).
+Pin the key for your application independently of the proof. Each `SealKey`
+binds the protocol identity, guest ELF SHA-256 and output hash algorithm
+across all four terminal modes (`Direct`, `Single`, `Pair`, `Multi`).
+To verify a specific block, use `verifySeal` with an independently obtained
+RLP-encoded header as the third argument.
+
+The RV32 verifier and key remain available in
+[1.0.0-alpha](https://github.com/AntChainOpenLabs/zkdtvm-wasm-stark-verifier/tree/1.0.0-alpha).

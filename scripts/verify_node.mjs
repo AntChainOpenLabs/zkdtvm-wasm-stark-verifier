@@ -7,7 +7,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 
 const defaultProof = path.join(root, 'web/samples/block_25248915.seal');
-const defaultVk = path.join(root, 'zkdtvm_vks/v1.0.0-alpha/vk.bin');
+const defaultVk = path.join(root, 'zkdtvm_vks/v1.1.0-alpha/vk.bin');
 
 const proofPath = process.argv[2] ?? defaultProof;
 const vkPath = process.argv[3] ?? defaultVk;

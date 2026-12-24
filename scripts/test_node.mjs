@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,13 +10,24 @@ const require = createRequire(import.meta.url);
 const wasmNode = require(path.join(root, 'pkg-node/dt_wasm_verifier.js'));
 const wasmWeb = await import(path.join(root, 'pkg-web/dt_wasm_verifier.js'));
 
-const proofPath = path.join(root, 'web/samples/block_25248915.seal');
-const vkPath = path.join(root, 'zkdtvm_vks/v1.0.0-alpha/vk.bin');
+const sample = require('../web/samples/source.json');
+for (const pkg of ['.', 'pkg-node', 'pkg-web']) {
+  assert.equal('v' + require(path.join(root, pkg, 'package.json')).version, sample.version);
+}
+const proofPath = path.join(root, 'web/samples', `block_${sample.block}.seal`);
+const vkPath = path.join(root, 'zkdtvm_vks', sample.version, 'vk.bin');
 const wasmPath = path.join(root, 'pkg-web/dt_wasm_verifier_bg.wasm');
 
 const proof = fs.readFileSync(proofPath);
 const vk = fs.readFileSync(vkPath);
 const wasmBytes = fs.readFileSync(wasmPath);
+
+for (const [file, bytes] of [[proofPath, proof], [vkPath, vk], [wasmPath, wasmBytes]]) {
+  const expected = sample.files[path.basename(file)];
+  assert.equal(bytes.length, expected.bytes, file);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), expected.sha256, file);
+}
+assert.equal('0x' + vk.toString('hex'), sample.verifier_id);
 
 // Confirm the shipped WASM core binary has zero external imports.
 const compiled = new WebAssembly.Module(wasmBytes);
@@ -26,7 +38,6 @@ assert.deepEqual(
   'pkg-web and pkg-node WASM binaries must be identical',
 );
 assert.equal(vk.length, 32);
-assert.equal(proof.length, 241897);
 
 // Initialize both Node (CJS) and Web (ESM via initSync) wrappers.
 wasmNode.initVerifierRuntime();
@@ -39,11 +50,11 @@ function valid(api) {
   api.verifyCompressedBytes(proof, vk);
   assert.equal(api.verifyCompressedOk(proof, vk), true);
   const info = api.verifySeal(proof, vk);
-  assert.equal(info.modeName, 'direct');
-  assert.equal(info.outputHashName, 'sha256');
+  assert.equal(info.modeName, sample.seal_mode);
+  assert.equal(info.outputHashName, sample.output_hash);
   assert.equal(info.exitCode, 0);
-  assert.equal(info.outputDigest.length, 32);
-  assert.equal(info.elfSha256.length, 32);
+  assert.equal(Buffer.from(info.outputDigest).toString('hex'), sample.output_digest);
+  assert.equal(Buffer.from(info.elfSha256).toString('hex'), sample.program_identity);
 }
 
 function rejects(name, p, k = vk, expectedPattern = /DTV_/) {
